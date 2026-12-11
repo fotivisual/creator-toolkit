@@ -1,1 +1,142 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creator Toolkit - Content Planner</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f5f5f5;
+  color: #222;
+  max-width: 900px;
+  margin: 40px auto;
+  padding: 20px;
+}
+h1 { margin-bottom: 5px; }
+.subtitle { color: #777; }
+form, .post {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin: 20px 0;
+}
+input, select, button {
+  padding: 12px;
+  margin: 6px 0;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  box-sizing: border-box;
+}
+input, select { width: 100%; }
+button {
+  background: #222;
+  color: white;
+  cursor: pointer;
+}
+.post {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.post p { margin: 5px 0; }
+.delete { background: #b83232; }
+</style>
+</head>
+<body>
+
+<h1>Creator Toolkit</h1>
+<p class="subtitle">Your Social Media Content Planner</p>
+
+<form id="planner">
+  <h2>Add new content</h2>
+
+  <input id="client" placeholder="Client / Brand" required>
+  <input id="title" placeholder="Content title" required>
+
+  <select id="platform">
+    <option>Instagram</option>
+    <option>TikTok</option>
+    <option>Facebook</option>
+    <option>YouTube</option>
+  </select>
+
+  <select id="type">
+    <option>Reel</option>
+    <option>Post</option>
+    <option>Stories</option>
+    <option>Video</option>
+  </select>
+
+  <input id="date" type="date" required>
+
+  <select id="status">
+    <option>To do</option>
+    <option>In progress</option>
+    <option>Published</option>
+  </select>
+
+  <button type="submit">Add content</button>
+</form>
+
+<h2>My Content</h2>
+<div id="posts"></div>
+
+<script>
+const form = document.getElementById("planner");
+const posts = document.getElementById("posts");
+
+let contents = [];
+
+function render() {
+  posts.innerHTML = "";
+
+  contents.forEach((item, index) => {
+    const card = document.createElement("div");
+    card.className = "post";
+
+    const info = document.createElement("div");
+
+    [item.title, item.client,
+     item.platform + " · " + item.type,
+     item.date + " · " + item.status
+    ].forEach(value => {
+      const p = document.createElement("p");
+      p.textContent = value;
+      info.appendChild(p);
+    });
+
+    const button = document.createElement("button");
+    button.className = "delete";
+    button.textContent = "Delete";
+    button.onclick = () => {
+      contents.splice(index, 1);
+      render();
+    };
+
+    card.append(info, button);
+    posts.appendChild(card);
+  });
+}
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+
+  contents.push({
+    client: document.getElementById("client").value,
+    title: document.getElementById("title").value,
+    platform: document.getElementById("platform").value,
+    type: document.getElementById("type").value,
+    date: document.getElementById("date").value,
+    status: document.getElementById("status").value
+  });
+
+  form.reset();
+  render();
+});
+</script>
+
+</body>
+</html>
