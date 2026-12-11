@@ -9,6 +9,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif}
 .shell{max-width:1180px;margin:0 auto;padding:34px 22px 60px}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:26px}
 h1{font-size:30px;margin:0 0 7px;letter-spacing:-.8px}.subtitle{margin:0;color:var(--muted)}
+.dashboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}.stat{background:white;border:1px solid var(--line);border-radius:14px;padding:17px}.stat-label{font-size:12px;color:var(--muted);margin-bottom:8px}.stat-value{font-size:28px;font-weight:750;letter-spacing:-1px}.stat-note{font-size:11px;color:var(--muted);margin-top:5px}.client-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.client-card{border:1px solid var(--line);border-radius:10px;padding:12px}.client-card strong{display:block;margin-bottom:6px}.client-card span{font-size:12px;color:var(--muted)}
 .panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:20px;box-shadow:0 3px 14px #20212408}
 h2{font-size:17px;margin:0 0 16px}.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 input,select,button{font:inherit;border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:white;color:var(--ink);min-width:0;width:100%}
@@ -27,13 +28,15 @@ button{cursor:pointer;font-weight:600}.primary{background:var(--accent);border-c
 .list{display:grid;gap:9px}.item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:10px;background:white}.item p{margin:3px 0;color:var(--muted);font-size:12px}.item-title{font-weight:700}
 .status{font-size:11px;border-radius:20px;padding:5px 8px;white-space:nowrap}.status.todo{background:#fff3df;color:#956019}.status.progress{background:#eaf3ff;color:#326da9}.status.published{background:#e6f5ee;color:#237653}
 .delete{width:auto;background:white;color:#b43e3e;border-color:#f0dada;padding:8px 10px}.empty{color:var(--muted);padding:22px;text-align:center;background:white;border:1px dashed var(--line);border-radius:10px}
-@media(max-width:760px){.shell{padding:22px 12px}.form-grid{grid-template-columns:1fr 1fr}.day{min-height:92px;padding:5px}.event{font-size:10px;padding:4px}.event small{display:none}.month-label{min-width:140px;font-size:17px}}
+@media(max-width:760px){.shell{padding:22px 12px}.dashboard{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid{grid-template-columns:1fr 1fr}.day{min-height:92px;padding:5px}.event{font-size:10px;padding:4px}.event small{display:none}.month-label{min-width:140px;font-size:17px}}
 @media(max-width:480px){.form-grid{grid-template-columns:1fr}.weekday{font-size:9px;padding:8px 2px;text-align:center}.day{min-height:76px}.day-number{font-size:11px}.event strong{font-size:9px}.event{border-left-width:2px}}
 </style>
 </head>
 <body>
 <main class="shell">
 <header class="top"><div><h1>Creator Toolkit</h1><p class="subtitle">Your social media workspace · Editorial calendar</p></div></header>
+<section class="dashboard" id="dashboard" aria-label="Content overview"></section>
+<section class="panel"><h2>Clients overview</h2><div id="clientSummary" class="client-summary"></div></section>
 <section class="panel">
 <h2>Add new content</h2>
 <form id="planner" class="form-grid">
@@ -77,7 +80,21 @@ filtered().filter(x=>x.date===key).forEach(item=>{const ev=document.createElemen
 }
 function renderList(){posts.innerHTML="";const items=filtered().slice().sort((a,b)=>a.date.localeCompare(b.date));if(!items.length){const p=document.createElement("div");p.className="empty";p.textContent="No content matches these filters.";posts.appendChild(p);return}
 items.forEach(item=>{const index=contents.indexOf(item),row=document.createElement("div");row.className="item";const info=document.createElement("div"),title=document.createElement("div");title.className="item-title";title.textContent=item.title;const meta=document.createElement("p");meta.textContent=item.client+" · "+item.platform+" · "+item.type+" · "+item.date;info.append(title,meta);const actions=document.createElement("div");actions.style.display="flex";actions.style.alignItems="center";actions.style.gap="8px";const badge=document.createElement("span");badge.className="status "+statusClass(item.status);badge.textContent=item.status;const del=document.createElement("button");del.className="delete";del.textContent="Delete";del.onclick=()=>{if(confirm("Delete this content?")){contents.splice(index,1);save();render()}};actions.append(badge,del);row.append(info,actions);posts.appendChild(row)})}
-function render(){refreshClients();renderCalendar();renderList()}
+function renderDashboard(){
+const root=document.getElementById("dashboard");root.innerHTML="";
+const stats=[
+{label:"Total contents",value:contents.length,note:"All planned content"},
+{label:"To do",value:contents.filter(x=>x.status==="To do").length,note:"Waiting to be created"},
+{label:"In progress",value:contents.filter(x=>x.status==="In progress").length,note:"Currently being worked on"},
+{label:"Published",value:contents.filter(x=>x.status==="Published").length,note:"Already published"}
+];
+stats.forEach(s=>{const card=document.createElement("div");card.className="stat";const label=document.createElement("div");label.className="stat-label";label.textContent=s.label;const value=document.createElement("div");value.className="stat-value";value.textContent=s.value;const note=document.createElement("div");note.className="stat-note";note.textContent=s.note;card.append(label,value,note);root.appendChild(card)});
+const summary=document.getElementById("clientSummary");summary.innerHTML="";
+const clients=[...new Set(contents.map(x=>x.client).filter(Boolean))].sort();
+if(!clients.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="Your client summary will appear here when you add content.";summary.appendChild(empty);return}
+clients.forEach(name=>{const items=contents.filter(x=>x.client===name);const card=document.createElement("div");card.className="client-card";const title=document.createElement("strong");title.textContent=name;const detail=document.createElement("span");detail.textContent=items.length+" contents · "+items.filter(x=>x.status==="Published").length+" published · "+items.filter(x=>x.status!=="Published").length+" pending";card.append(title,detail);summary.appendChild(card)});
+}
+function render(){refreshClients();renderDashboard();renderCalendar();renderList()}
 form.addEventListener("submit",e=>{e.preventDefault();contents.push({id:Date.now(),client:document.getElementById("client").value.trim(),title:document.getElementById("title").value.trim(),platform:document.getElementById("platform").value,type:document.getElementById("type").value,date:document.getElementById("date").value,status:document.getElementById("status").value});save();form.reset();render()});
 document.getElementById("prev").onclick=()=>{viewed.setMonth(viewed.getMonth()-1);renderCalendar()};
 document.getElementById("next").onclick=()=>{viewed.setMonth(viewed.getMonth()+1);renderCalendar()};
