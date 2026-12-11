@@ -1,3 +1,5 @@
+Creator Toolkit
+
 Free and open-source resources for social media managers, content creators and freelance videographers.
 
 Creator Toolkit is a community-driven project designed to make digital content creation more organized, accessible and efficient.
