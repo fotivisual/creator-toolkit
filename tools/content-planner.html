@@ -74,6 +74,7 @@ button{cursor:pointer;font-weight:600}.primary{background:var(--accent);border-c
 </section>
 <section class="panel"><h2>All content</h2><div id="posts" class="list"></div></section>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const STORAGE_KEY="creatorToolkitContents";
 const form=document.getElementById("planner"),posts=document.getElementById("posts"),calendar=document.getElementById("calendar");
@@ -151,7 +152,10 @@ document.getElementById("prev").onclick=()=>{viewed.setMonth(viewed.getMonth()-1
 document.getElementById("next").onclick=()=>{viewed.setMonth(viewed.getMonth()+1);renderCalendar()};
 document.getElementById("today").onclick=()=>{const d=new Date();viewed=new Date(d.getFullYear(),d.getMonth(),1);renderCalendar()};
 clientFilter.onchange=platformFilter.onchange=()=>{renderCalendar();renderList()};
-render();
+document.getElementById("saveCloudConfig").onclick=()=>{const url=document.getElementById("supabaseUrl").value.trim().replace(/\/$/,""),key=document.getElementById("supabaseKey").value.trim();if(!url||!key){setCloudStatus("Enter both the Supabase Project URL and anon/publishable key.");return}localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify({url,key}));initCloud();setCloudStatus("Connection details saved. Now request a login link.")};
+document.getElementById("sendMagicLink").onclick=async()=>{if(!supabaseClient){setCloudStatus("Save your Supabase connection details first.");return}const email=document.getElementById("cloudEmail").value.trim();if(!email){setCloudStatus("Enter your email address first.");return}setCloudStatus("Sending secure login link…");const {error}=await supabaseClient.auth.signInWithOtp({email,options:{emailRedirectTo:window.location.href}});setCloudStatus(error?"Could not send login link: "+error.message:"Login link sent. Check your email and open the link on this device.")};
+document.getElementById("syncNow").onclick=syncCloud;
+render();initCloud();
 </script>
 </body>
 </html>
